@@ -3517,6 +3517,23 @@ def test_audit_regressions_and_ui_invariants(root_dir: str) -> None:
     assert "Ni²⁺ (Dinuclear Active Site)" in ure_md_chk
     assert "Metalloprotein (Ni²⁺ (Dinuclear Active Site))" not in ure_md_chk
 
+    # 3D GFP workflow video asset & collapsed walkthrough expander above st.tabs
+    wf_video_path = os.path.join(root_dir, "assets", "protein_purification_workflow.mp4")
+    assert os.path.isfile(wf_video_path), f"Missing workflow animation MP4 at {wf_video_path}"
+    wf_size_bytes = os.path.getsize(wf_video_path)
+    assert 100_000 < wf_size_bytes < 15 * 1024 * 1024, f"Unexpected workflow video size: {wf_size_bytes} bytes"
+    with open(wf_video_path, "rb") as fh_vid:
+        wf_header = fh_vid.read(16)
+    assert b"ftyp" in wf_header, f"Workflow video missing valid MP4 ftyp header: {wf_header!r}"
+
+    vid_expanders = [
+        exp for exp in at_ui.get("expander")
+        if "80-Second 3D Animation" in str(getattr(exp, "label", "")) and "GFP Example" in str(getattr(exp, "label", ""))
+    ]
+    assert len(vid_expanders) == 1, "Expected 3D GFP workflow animation expander above st.tabs"
+    assert vid_expanders[0].proto.expanded is False, "Workflow animation expander should default collapsed"
+    assert len(at_ui.get("video")) >= 1, "Expected rendered st.video element inside workflow animation expander"
+
 
 def test_pipeline() -> None:
     root_dir = os.path.dirname(os.path.abspath(__file__))

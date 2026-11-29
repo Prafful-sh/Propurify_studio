@@ -2663,6 +2663,27 @@ if quick_submitted:
             except Exception as _qs_err:
                 st.error(str(_qs_err))
 
+_WORKFLOW_VIDEO_PATH = os.path.join(_APP_ROOT, "assets", "protein_purification_workflow.mp4")
+with st.expander(
+    "🎬 Watch 80-Second 3D Animation: Overexpression → Lysis → Affinity → IEX → SEC (GFP Example)",
+    expanded=False,
+):
+    st.caption(
+        "Silent, step-by-step 3D cutaway walkthrough following GFP (26.9 kDa, pI 5.67) from E. coli "
+        "overexpression through ultrasonic lysis, Ni-NTA IMAC capture, TEV tag cleavage & Q Sepharose "
+        "anion exchange, to final Superdex 75 SEC polishing and 12% SDS-PAGE purity verification."
+    )
+    if os.path.isfile(_WORKFLOW_VIDEO_PATH):
+        st.video(
+            _WORKFLOW_VIDEO_PATH,
+            format="video/mp4",
+            loop=True,
+            muted=True,
+            width="stretch",
+        )
+    else:
+        st.info("3D workflow walkthrough video asset is currently unavailable.")
+
 
 # --- SIDEBAR: COHESIVE PROTEIN LOADER (CUSTOM INPUT AT TOP, STARTER EXAMPLES BELOW) ---
 with st.sidebar:
