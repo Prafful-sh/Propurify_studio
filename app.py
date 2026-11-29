@@ -1780,9 +1780,9 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# --- INITIALIZE SESSION STATE (Default = 6xHis-TEV-Lysozyme P00698!) ---
+# --- INITIALIZE SESSION STATE (Default = 6xHis-TEV-GFP P42212!) ---
 if "active_sequence" not in st.session_state:
-    default_preset = CLASSROOM_PRESET_PROTEINS["lysozyme_his_tev"]
+    default_preset = CLASSROOM_PRESET_PROTEINS["gfp_his_tev"]
     st.session_state.active_sequence = default_preset["sequence"]
     st.session_state.sequence_name = default_preset["name"]
     st.session_state.sequence_metadata = {
@@ -1790,7 +1790,7 @@ if "active_sequence" not in st.session_state:
         "uniprot_id": default_preset["uniprot_id"],
         "tag": default_preset["tag"],
         "cleavage": "TEV Protease",
-        "canonical_len": len(LYSOZYME_MATURE_SEQ),
+        "canonical_len": len(CLASSROOM_PRESET_PROTEINS["gfp"]["sequence"]),
     }
     st.session_state.construct_parts = default_preset["construct_parts"]
 

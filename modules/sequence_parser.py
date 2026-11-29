@@ -66,8 +66,35 @@ LYSOZYME_MATURE_SEQ = (
     "GSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL"
 )
 
+# Canonical Aequorea victoria Green Fluorescent Protein sequence (UniProt P42212, 238 aa, 26,886.32 Da / 26.89 kDa)
+GFP_MATURE_SEQ = (
+    "MSKGEELFTGVVPILVELDGDVNGHKFSVSGEGEGDATYGKLTLKFICTTGKLPVPWPTLVTTFSYGVQC"
+    "FSRYPDHMKQHDFFKSAMPEGYVQERTIFFKDDGNYKTRAEVKFEGDTLVNRIELKGIDFKEDGNILGHK"
+    "LEYNYNSHNVYIMADKQKNGIKVNFKIRHNIEDGSVQLADHYQQNTPIGDGPVLLPDNHYLSTQSALSKD"
+    "PNEKRDHMVLLEFVTAAGITHGMDELYK"
+)
+
 # Classroom & Teaching-Lab Protein Presets (Offline-ready verified mature chains)
 CLASSROOM_PRESET_PROTEINS: Dict[str, Dict[str, Any]] = {
+    "gfp_his_tev": {
+        "label": "🟢 6xHis-TEV-GFP (Recombinant • 28.7 kDa • Tagged)",
+        "name": "6xHis-TEV-GFP (Recombinant Construct)",
+        "uniprot_id": "P42212",
+        "organism": "Aequorea victoria (Recombinant E. coli construct)",
+        "sequence": "MHHHHHHENLYFQG" + GFP_MATURE_SEQ,
+        "tag": "6xHis",
+        "construct_parts": [
+            ("Tag (6xHis)", "MHHHHHH"),
+            ("Cleavage Site (TEV)", "ENLYFQG"),
+            ("Target Protein (GFP)", GFP_MATURE_SEQ),
+        ],
+        "student_story": (
+            "Engineered Green Fluorescent Protein (28.69 kDa, pI 5.94) carrying an N-terminal 6xHis affinity tag "
+            "and a TEV protease cut site (ENLYFQ|G). Capture it on a Ni-NTA IMAC column, clip off the His-tag with "
+            "TEV protease (yielding 26.94 kDa Gly-GFP, pI 5.67), bind (+) Q Sepharose anion-exchange resin, and "
+            "polish on Superdex 75 SEC!"
+        ),
+    },
     "lysozyme_his_tev": {
         "label": "🏷️ 6xHis-TEV-Lysozyme (Recombinant • 16.1 kDa • Tagged)",
         "name": "6xHis-TEV-Lysozyme (Recombinant Construct)",
@@ -106,12 +133,7 @@ CLASSROOM_PRESET_PROTEINS: Dict[str, Dict[str, Any]] = {
         "name": "Green Fluorescent Protein (Aequorea victoria)",
         "uniprot_id": "P42212",
         "organism": "Aequorea victoria (Crystal Jellyfish)",
-        "sequence": (
-            "MSKGEELFTGVVPILVELDGDVNGHKFSVSGEGEGDATYGKLTLKFICTTGKLPVPWPTLVTTFSYGVQC"
-            "FSRYPDHMKQHDFFKSAMPEGYVQERTIFFKDDGNYKTRAEVKFEGDTLVNRIELKGIDFKEDGNILGHK"
-            "LEYNYNSHNVYIMADKQKNGIKVNFKIRHNIEDGSVQLADHYQQNTPIGDGPVLLPDNHYLSTQSALSKD"
-            "PNEKRDHMVLLEFVTAAGITHGMDELYK"
-        ),
+        "sequence": GFP_MATURE_SEQ,
         "tag": "None",
         "construct_parts": None,
         "student_story": (

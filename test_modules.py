@@ -175,6 +175,7 @@ def test_protparam_golden_reference_and_sequences(root_dir: str) -> None:
     assert len(CLASSROOM_PRESET_PROTEINS) >= 7
     valid_aa = set(AA_MASSES.keys())
     expected_presets = {
+        "gfp_his_tev": ("P42212", 252, 28692.27, 5.94, 32.16),
         "lysozyme_native": ("P00698", 129, 14313.14, 9.32, 16.09),
         "lysozyme_his_tev": ("P00698", 143, 16119.09, 9.16, 18.91),
         "gfp": ("P42212", 238, 26886.32, 5.67, 31.06),
@@ -1404,7 +1405,7 @@ def test_secondary_structure_engine_benchmarks_and_ui(root_dir: str) -> None:
     assert "➔ β-Strand Content" in md_all
     assert "〰️ Coil / Loop / Turn" in md_all
     assert "🧭 Predicted Fold Class" in md_all
-    assert "Mixed α/β" in md_all
+    assert "All-β (Beta-Sheet Rich)" in md_all
     assert "≥10,500-Protein PDB/DSSP Benchmark" in md_all
     assert "NPS@ SOPMA" in md_all and "AlphaFold DB" in md_all
 
@@ -1418,12 +1419,16 @@ def test_secondary_structure_engine_benchmarks_and_ui(root_dir: str) -> None:
         df.value for df in at.dataframe
         if list(df.value.columns) == ["Segment", "Type", "Start–End", "Length (aa)", "Mean Confidence", "Sequence"]
     ]
-    default_his_tev_ss = predict_secondary_structure(CLASSROOM_PRESET_PROTEINS["lysozyme_his_tev"]["sequence"])
+    default_his_tev_ss = predict_secondary_structure(CLASSROOM_PRESET_PROTEINS["gfp_his_tev"]["sequence"])
     assert len(seg_dfs) == 1 and len(seg_dfs[0]) == len(default_his_tev_ss["segments"])
     assert any("Legend:  H = α-Helix" in c.value for c in at.code)
 
-    # Switch classroom preset -> Myoglobin (All-α) and GFP (All-β) in Sidebar and verify live Tab 4 updates
+    # Switch classroom preset -> Lysozyme (Mixed α/β), Myoglobin (All-α) and GFP (All-β) in Sidebar and verify live Tab 4 updates
     preset_sb = at.sidebar.selectbox[0]
+    preset_sb.set_value("lysozyme_his_tev").run(timeout=30)
+    assert len(at.exception) == 0
+    assert "Mixed α/β" in "\n".join(m.value for m in at.markdown)
+
     preset_sb.set_value("myoglobin").run(timeout=30)
     assert len(at.exception) == 0
     assert "All-α (Helix-Rich)" in "\n".join(m.value for m in at.markdown)
@@ -2307,10 +2312,12 @@ def test_all_5_input_methods_hardening_and_minimal_chrome(root_dir: str) -> None
     )
     assert any("IMAC Resin Stripping Hazard" in w for w in imac_edta_warns)
 
-    # Default 6xHis-TEV-Lysozyme page shows oxidized S-S pI estimate & removes undefined '~99% volume accuracy' claim
+    # 6xHis-TEV-Lysozyme page shows oxidized S-S pI estimate & removes undefined '~99% volume accuracy' claim
     assert "~99% volume accuracy" not in app_txt
     assert "Benchmark Methodology, Data Splits & Practical Scope" in app_txt
     at_def = AppTest.from_file(app_path).run(timeout=30)
+    assert len(at_def.exception) == 0
+    at_def.sidebar.selectbox[0].set_value("lysozyme_his_tev").run(timeout=30)
     assert len(at_def.exception) == 0
     md_def = "\n".join(m.value for m in at_def.markdown if "<style>" not in m.value)
     cap_def = "\n".join(c.value for c in at_def.caption)
@@ -2799,7 +2806,7 @@ def test_gel_recipes_3d_viewer_feedback_and_ai_proteins(root_dir: str) -> None:
     # ------------------------------------------------------------------
     # 5. Headless AppTest Audit of app.py (#91, #99, #122 Wave 2)
     # ------------------------------------------------------------------
-    # 5a. Default load: 0 exceptions, 0 outbound HTTP calls, 6xHis-TEV-Lysozyme default, 2-mode 3D viewer
+    # 5a. Default load: 0 exceptions, 0 outbound HTTP calls, 6xHis-TEV-GFP default, 2-mode 3D viewer
     def _forbid_http(*args, **kwargs):
         raise AssertionError(f"Unexpected outbound HTTP call on default load: args={args}")
 
@@ -2818,10 +2825,10 @@ def test_gel_recipes_3d_viewer_feedback_and_ai_proteins(root_dir: str) -> None:
         assert not any(tr.get("type") == "scatter3d" for tr in spec.get("data", [])), "Removed offline scatter3d still rendered!"
 
     rendered_md = "\n".join(m.value for m in at.markdown if "<style>" not in m.value)
-    assert "6xHis-TEV-Lysozyme" in rendered_md and "143 aa" in rendered_md and "16.12" in rendered_md
-    assert "P00698" in rendered_md and "6xHis" in rendered_md and "TEV" in rendered_md
+    assert "6xHis-TEV-GFP" in rendered_md and "252 aa" in rendered_md and "28.69" in rendered_md
+    assert "P42212" in rendered_md and "6xHis" in rendered_md and "TEV" in rendered_md
     assert "construct-arch-svg" in rendered_md
-    assert at.session_state["active_sequence"] == CLASSROOM_PRESET_PROTEINS["lysozyme_his_tev"]["sequence"]
+    assert at.session_state["active_sequence"] == CLASSROOM_PRESET_PROTEINS["gfp_his_tev"]["sequence"]
     assert "Offline 3D" not in rendered_md and "Instant 3D Fold Schematic" not in rendered_md and "Schematic 3D" not in rendered_md
     assert len(re.findall(r"font-size\s*:", rendered_md, flags=re.I)) == 0
     assert not any("UV-280 Blind" in w.value for w in at.warning)
@@ -2873,24 +2880,24 @@ def test_gel_recipes_3d_viewer_feedback_and_ai_proteins(root_dir: str) -> None:
     assert len(at_live.exception) == 0
 
     def _mock_live_af(url: str, **kwargs):
-        if "alphafold.ebi.ac.uk/api/prediction/P00698" in url:
+        if "alphafold.ebi.ac.uk/api/prediction/P42212" in url:
             return _Mock3DResp(200, json_obj=[{
-                "entryId": "AF-P00698-F1",
-                "pdbUrl": "https://alphafold.ebi.ac.uk/files/AF-P00698-F1-model_v4.pdb",
+                "entryId": "AF-P42212-F1",
+                "pdbUrl": "https://alphafold.ebi.ac.uk/files/AF-P42212-F1-model_v4.pdb",
                 "globalMetricValue": 93.8,
                 "latestVersion": 4,
-                "uniprotDescription": "Lysozyme C",
+                "uniprotDescription": "Green fluorescent protein",
             }])
-        if "AF-P00698-F1-model_v4.pdb" in url:
+        if "AF-P42212-F1-model_v4.pdb" in url:
             return _Mock3DResp(200, text=af2_pdb.decode("utf-8"))
         return _Mock3DResp(404)
 
     with patch("requests.get", side_effect=_mock_live_af):
         [b for b in at_live.button if b.key == "btn_fetch_3d_structure"][0].click().run(timeout=30)
     assert len(at_live.exception) == 0
-    assert ("P00698", "alphafold") in at_live.session_state["structure_3d_cache"]
-    assert at_live.session_state["structure_3d_cache"][("P00698", "alphafold")]["mean_plddt"] == 93.8
-    assert any("Engineered tag construct active" in c.value and "P00698" in c.value for c in at_live.caption)
+    assert ("P42212", "alphafold") in at_live.session_state["structure_3d_cache"]
+    assert at_live.session_state["structure_3d_cache"][("P42212", "alphafold")]["mean_plddt"] == 93.8
+    assert any("Engineered tag construct active" in c.value and "P42212" in c.value for c in at_live.caption)
 
     # 5e. Feedback Modal: open, attach valid PNG screenshot, submit cleanly with guaranteed disk cleanup
     import struct as _struct
@@ -2946,7 +2953,7 @@ def test_gel_recipes_3d_viewer_feedback_and_ai_proteins(root_dir: str) -> None:
         assert len(at_fb2.exception) == 0
         assert "last_feedback_report" in at_fb2.session_state
         rep_fb = at_fb2.session_state["last_feedback_report"]
-        assert rep_fb["diagnostic_context"]["uniprot_or_accession_id"] == "P00698"
+        assert rep_fb["diagnostic_context"]["uniprot_or_accession_id"] == "P42212"
         assert "screenshot" in rep_fb and rep_fb["screenshot"]["filename"] == "ui_bug_shot.png"
         rel_shot = rep_fb["screenshot"]["saved_rel_path"]
         assert rel_shot.startswith("data/feedback_attachments/") and rel_shot.endswith("_ui_bug_shot.png")
@@ -3488,8 +3495,14 @@ def test_audit_regressions_and_ui_invariants(root_dir: str) -> None:
     flow_svgs = [sb for sb in svg_blocks if "strategy-flow-svg" in sb]
     assert len(flow_svgs) == 1
     assert "…" not in flow_svgs[0] and "..." not in flow_svgs[0], f"Flowchart SVG still truncated: {flow_svgs[0]}"
-    assert "<i>(Omit DTT/TCEP/β-ME to preserve native disulfide bridges!)</i>" in ui_md_blob
     assert "*(" not in ui_md_blob, "Raw unparsed *italic* markdown leaked into rendered HTML!"
+
+    # Switch to Lysozyme to verify disulfide italic warning on Tab 2
+    at_ui.sidebar.selectbox[0].set_value("lysozyme_his_tev").run(timeout=30)
+    assert len(at_ui.exception) == 0
+    ui_lyso_blob = "\n".join(m.value for m in at_ui.markdown if "<style>" not in m.value)
+    assert "<i>(Omit DTT/TCEP/β-ME to preserve native disulfide bridges!)</i>" in ui_lyso_blob
+    assert "*(" not in ui_lyso_blob, "Raw unparsed *italic* markdown leaked into rendered HTML!"
 
     style_css_blk = re.search(r"<style>(.*?)</style>", app_src, flags=re.S | re.I).group(1)
     assert '[role="tablist"]' in style_css_blk and '[data-testid="stTab"]' in style_css_blk
