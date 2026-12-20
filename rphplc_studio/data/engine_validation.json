@@ -1,0 +1,113 @@
+{
+  "generated": "2026-12-20",
+  "numpy": "2.5.5",
+  "closed_form": {
+    "n_cases": 2000,
+    "max_rel_error": 6.986455106488356e-16,
+    "median_rel_error": 1.2730005520273184e-16
+  },
+  "rk4": [
+    {
+      "case": "linear 5-95 % / 20 min, no dwell",
+      "tR_exact_min": 6.26031340364458,
+      "tR_rk4_min": 6.26031339966026,
+      "rel_error": 6.364410493181256e-10
+    },
+    {
+      "case": "linear 5-95 % / 20 min, dwell 0.8 mL",
+      "tR_exact_min": 7.057811977801146,
+      "tR_rk4_min": 7.05781197377696,
+      "rel_error": 5.70174769809688e-10
+    },
+    {
+      "case": "hold-ramp-hold, dwell 0.6 mL",
+      "tR_exact_min": 9.226859005830546,
+      "tR_rk4_min": 9.226859001860301,
+      "rel_error": 4.302921044685106e-10
+    },
+    {
+      "case": "step + two ramps, dwell 0.5 mL",
+      "tR_exact_min": 7.125469368120676,
+      "tR_rk4_min": 7.125545172114107,
+      "rel_error": 1.0638342975836739e-05
+    },
+    {
+      "case": "isocratic 30 %",
+      "tR_exact_min": 2.432456166243745,
+      "tR_rk4_min": 2.432456166243584,
+      "rel_error": 6.627226644931446e-14
+    },
+    {
+      "case": "protein-like S=40, steep ramp",
+      "tR_exact_min": 5.011501714763554,
+      "tR_rk4_min": 5.01150171474622,
+      "rel_error": 3.4587816238521254e-12
+    },
+    {
+      "case": "reverse ramp 80->20 %",
+      "tR_exact_min": 1.636558500414328,
+      "tR_rk4_min": 1.6365585004142422,
+      "rel_error": 5.2371618539372437e-14
+    }
+  ],
+  "monte_carlo": [
+    {
+      "case": "peptide, 5-65 % / 30 min",
+      "sigma_theory_s": 2.452155882345053,
+      "sigma_montecarlo_s": 2.3955000715345474,
+      "ratio": 1.0236509326314536,
+      "compression_G": 0.7893968927108188,
+      "n_molecules": 6000
+    },
+    {
+      "case": "protein S=30, steep 5-95 % / 5 min",
+      "sigma_theory_s": 1.3855747444907456,
+      "sigma_montecarlo_s": 1.3925549076132064,
+      "ratio": 0.9949875131786189,
+      "compression_G": 0.584243689436418,
+      "n_molecules": 6000
+    },
+    {
+      "case": "small molecule, shallow 10-50 % / 60 min",
+      "sigma_theory_s": 8.388954188731377,
+      "sigma_montecarlo_s": 8.326053948420887,
+      "ratio": 1.007554628002671,
+      "compression_G": 0.9562749141015838,
+      "n_molecules": 6000
+    }
+  ],
+  "snyder_G": [
+    {
+      "S": 10.0,
+      "b": 0.32407099018105506,
+      "k_e": 1.3260061532233438,
+      "G_engine": 0.7968228039605478,
+      "G_closed_form": 0.7968228187457774,
+      "rel_diff": 1.8555228686878422e-08
+    },
+    {
+      "S": 6.0,
+      "b": 0.4374958367444243,
+      "k_e": 0.9804299841078581,
+      "G_engine": 0.7643264401702973,
+      "G_closed_form": 0.7643264613550452,
+      "rel_diff": 2.7716884121176122e-08
+    },
+    {
+      "S": 15.0,
+      "b": 0.3645798639536869,
+      "k_e": 1.1899557110959926,
+      "G_engine": 0.7830775131742247,
+      "G_closed_form": 0.7830775304728537,
+      "rel_diff": 2.2090569928856496e-08
+    },
+    {
+      "S": 25.0,
+      "b": 0.9722129705431652,
+      "k_e": 0.4466716642804152,
+      "G_engine": 0.684148709450585,
+      "G_closed_form": 0.6841487549126649,
+      "rel_diff": 6.645057748499994e-08
+    }
+  ]
+}

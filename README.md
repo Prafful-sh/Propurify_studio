@@ -2,6 +2,8 @@
 
 ### Sequence-to-Bench Protein Purification, Chromatography & Biophysical Analysis Workbench
 
+> **Companion app:** [`rphplc_studio/`](rphplc_studio/README.md) - *RP-HPLC Studio*, a reversed-phase HPLC simulator and method-development lab for peptides, proteins and small molecules.
+
 **ProPurify Studio** is an open-source, interactive Python and Streamlit web application built for biochemistry instruction, protein engineering, and structural biology laboratories. It brings together sequence retrieval, de novo / AI-designed construct support, hydrodynamic chromatography simulation, SDS-PAGE gel calibration & casting recipes, cofactor-safe purification planning, buffer stoichiometry, secondary structure prediction, interactive 3D structure visualization, and transparent empirical benchmarks in one cohesive workspace.
 
 ---

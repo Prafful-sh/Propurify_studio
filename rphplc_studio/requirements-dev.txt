@@ -1,0 +1,12 @@
+-r requirements.txt
+pytest>=8
+
+# Verification-only reference libraries. They are NEVER imported by the app (rplc/, ui/, tabs/, app.py);
+# tests that compare constants/masses against them skip with a message when they are missing.
+pyteomics        # residue retention coefficient tables (Guo, Krokhin ...)
+biopython        # masses, extinction coefficients (Pace 1995)
+rdkit            # molecular weights of the small-molecule library, pH sanity check
+
+# Optional: headless-browser layout checks (tests/test_viz.py). After installing run:  playwright install chromium
+# or point RPLC_CHROMIUM at any Chromium/Chrome executable. Without it those two tests skip.
+playwright
