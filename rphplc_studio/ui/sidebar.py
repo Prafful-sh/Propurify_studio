@@ -63,9 +63,9 @@ def _pick_column(kind: str) -> str:
 
 
 KIND_DEFAULTS = {
-    "peptide": dict(temp=40.0, additive="TFA_0.1", b0=5.0, b1=65.0, tg=30.0),
-    "protein": dict(temp=60.0, additive="TFA_0.1", b0=5.0, b1=95.0, tg=30.0),
-    "small": dict(temp=30.0, additive="FA_0.1", b0=5.0, b1=95.0, tg=20.0),
+    "peptide": dict(temp=40.0, additive="TFA_0.1", b0=5.0, b1=65.0, tg=30.0, nm=214),
+    "protein": dict(temp=60.0, additive="TFA_0.1", b0=5.0, b1=95.0, tg=30.0, nm=214),
+    "small": dict(temp=30.0, additive="FA_0.1", b0=5.0, b1=95.0, tg=20.0, nm=254),    # aromatic chromophores; peptide bond at 214
 }
 
 
@@ -78,6 +78,7 @@ def _apply_kind_defaults(kind: str):
     ss["additive"] = d["additive"] if d["additive"] in phases.ADDITIVES else next(iter(phases.ADDITIVES))
     ss["organic"] = "ACN"
     ss["b0"], ss["b1"], ss["tg"] = d["b0"], d["b1"], d["tg"]
+    ss["detect_nm"] = d["nm"]
     ss["hold0"], ss["hold1"] = 0.0, 3.0
     _apply_column_defaults()
 
@@ -217,7 +218,24 @@ def _gradient_block(kind: str):
     return mode, grad, run_time
 
 
+def apply_pending() -> None:
+    """Apply settings requested by a tab ("Apply to sidebar" buttons).
+
+    Streamlit forbids changing a widget's session_state value after the widget was created in the same run, so tabs
+    do ``st.session_state["_pending"] = {"b0": 5, "b1": 60, "tg": 25, "grad_mode": "Linear"}; st.rerun()`` and this
+    function (called at the very top of :func:`render_sidebar`, before any widget exists) applies the values.
+    Valid keys: kind_label, column_key, instrument_key, flow, temp_C, organic, additive, grad_mode, b0, b1, tg,
+    hold0, hold1, inj_uL, dwell_mL, detect_nm, sample_org, and grad_table (a pandas DataFrame with columns time_min and
+    pct_B, used together with grad_mode="Multi-step table").
+    """
+    pend = st.session_state.pop("_pending", None)
+    if pend:
+        for k, v in pend.items():
+            st.session_state[k] = v
+
+
 def render_sidebar() -> Settings:
+    apply_pending()
     ss = st.session_state
     if "kind_label" not in ss:
         ss["kind_label"] = "Peptides"

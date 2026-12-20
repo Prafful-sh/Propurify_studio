@@ -1,3 +1,5 @@
+> **Design-time contract.** This is the interface specification the library modules were built against. The code is authoritative: several modules go beyond it (extra helpers, richer dict schemas) and `phases.py` is no longer a stub. Paths below are relative to `rphplc_studio/`.
+
 # RP-HPLC Studio - architecture & module contract
 
 Sibling of ProPurify Studio (repo root). Streamlit app, **offline at runtime**, pure Python/NumPy/SciPy/Plotly.

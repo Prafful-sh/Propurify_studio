@@ -126,7 +126,7 @@ def fmt_k(k: float) -> str:
     if k != k:                       # NaN
         return "n/a"
     if k >= 1e6:
-        return "> 10⁶ (stays at head)"
+        return "> 10⁶"       # LSS extrapolation; the band stays at the column head (explained in captions)
     if k >= 100:
         return f"{k:,.0f}"
     if k >= 10:

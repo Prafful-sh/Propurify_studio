@@ -10,6 +10,7 @@ Run:  cd rphplc_studio && streamlit run app.py
 
 from __future__ import annotations
 
+import html
 import importlib
 import os
 import sys
@@ -79,7 +80,7 @@ def _kpis(ctx) -> str:
     crit = sim.critical_pair()
     if crit is not None:
         rs = sim.min_rs
-        rs_sub = f"{ctx.analytes[crit[0]].name} / {ctx.analytes[crit[1]].name}"
+        rs_sub = html.escape(f"{ctx.analytes[crit[0]].name} / {ctx.analytes[crit[1]].name}")   # user-supplied names: escape
         rs_col = "green" if rs >= 1.5 else ("amber" if rs >= 1.0 else "red")
         rs_val = f"{rs:.2f}"
     else:
@@ -145,9 +146,15 @@ def main():
         worst = "error" if any(a.level == "error" for a in adv) else "warn"
         with st.expander(f"{'⛔' if worst == 'error' else '⚠️'} {len(adv)} method alert{'s' if len(adv) != 1 else ''} - click to review", expanded=(worst == "error")):
             for a in adv:
-                st.markdown(callout(a.level, a.title, a.detail), unsafe_allow_html=True)
+                st.markdown(callout(a.level, a.title, html.escape(a.detail)), unsafe_allow_html=True)   # advisor text echoes compound names
     elif ctx.advisories:
-        st.markdown(callout("ok", ctx.advisories[0].title, ctx.advisories[0].detail), unsafe_allow_html=True)
+        notes = [a for a in ctx.advisories if getattr(a, "level", "") == "info"]
+        oks = [a for a in ctx.advisories if getattr(a, "level", "") == "ok"]
+        if oks and not notes:
+            st.markdown(callout("ok", oks[0].title, html.escape(oks[0].detail)), unsafe_allow_html=True)
+        elif notes:
+            st.caption(f"ℹ️ {len(notes)} note{'s' if len(notes) != 1 else ''} about this method (for example: {notes[0].title}). "
+                       "See Learn & troubleshoot ▸ Method advisor.")
 
     tabs = st.tabs([t for t, _ in TABS])
     for tab, (_, mod) in zip(tabs, TABS):
