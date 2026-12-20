@@ -613,10 +613,24 @@ def test_module_dependency_rules():
 
 
 def _chromium_path():
+    """A Chromium executable for the headless-browser tests, or None (the tests then skip).
+    Order: $RPLC_CHROMIUM, the container's /opt/pw-browsers, then Playwright's own browser
+    (installed with `playwright install chromium`)."""
+    env = os.environ.get("RPLC_CHROMIUM")
+    if env and os.path.exists(env):
+        return env
     for pat in ("/opt/pw-browsers/chromium-*/chrome-linux64/chrome", "/opt/pw-browsers/chromium-*/chrome-linux/chrome"):
         hits = sorted(glob.glob(pat))
         if hits:
             return hits[-1]
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            path = p.chromium.executable_path
+        if path and os.path.exists(path):
+            return path
+    except Exception:
+        pass
     return None
 
 

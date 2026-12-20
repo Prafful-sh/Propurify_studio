@@ -33,6 +33,16 @@ def _skip(msg):
         print("SKIP:", msg)
 
 
+def _need(module):
+    """Verification-only reference libraries (pyteomics, Biopython, RDKit) are not runtime dependencies: skip, don't fail."""
+    try:
+        __import__(module)
+        return True
+    except ImportError:
+        _skip(f"{module} (verification-only reference library) not installed; pip install -r requirements-dev.txt")
+        return False
+
+
 _CORPUS = {}
 
 
@@ -64,6 +74,8 @@ def _ref_sim(comps, additive="TFA_0.1", cal=(1.0, 0.0)):
 # constants vs reference libraries
 # --------------------------------------------------------------------------- #
 def test_guo_coefficients_equal_pyteomics():
+    if not _need("pyteomics"):
+        return
     from pyteomics import achrom
     ref = achrom.RCs_guo_ph2_0
     assert set(P.GUO_PH2_RC) == set(AA) and len(P.GUO_PH2_RC) == 20
@@ -73,6 +85,8 @@ def test_guo_coefficients_equal_pyteomics():
 
 
 def test_other_coefficient_sets_equal_pyteomics():
+    if not _need("pyteomics"):
+        return
     from pyteomics import achrom
     sets = [(P.GUO_PH7_RC, achrom.RCs_guo_ph7_0), (P.KROKHIN_TFA_RC, achrom.RCs_krokhin_100A_tfa),
             (P.KROKHIN_FA_RC, achrom.RCs_krokhin_100A_fa), (P.BROWNE_TFA_RC, achrom.RCs_browne_tfa),
@@ -166,6 +180,8 @@ def test_compound_factories_honour_terminal_notation():
 
 
 def test_sequence_mass_matches_biopython_and_rdkit():
+    if not _need("Bio"):
+        return
     from Bio.SeqUtils.ProtParam import ProteinAnalysis
     rng = np.random.default_rng(1)
     seqs = [_rand_seq(rng, n) for n in (3, 8, 25, 120, 600)] + [d["sequence"].split("/")[0]
@@ -208,6 +224,8 @@ def test_sequence_mass_modifications():
 
 
 def test_mass_tables_and_modification_deltas_vs_reference_libraries():
+    if not _need("Bio"):
+        return
     from Bio.Data import IUPACData as D
     for a in AA:
         assert P._AA_AVG[a] == D.protein_weights[a] and P._AA_MONO[a] == D.monoisotopic_protein_weights[a], a
@@ -246,6 +264,8 @@ def test_literature_masses_of_modified_peptides():
 # libraries
 # --------------------------------------------------------------------------- #
 def test_library_sizes_and_peptide_masses():
+    if not _need("Bio"):
+        return
     from Bio.SeqUtils.ProtParam import ProteinAnalysis
     assert len(P.LIBRARY_PEPTIDES) >= 12 and len(P.LIBRARY_PROTEINS) >= 8
     for name, d in P.LIBRARY_PEPTIDES.items():
@@ -267,6 +287,8 @@ def test_library_sizes_and_peptide_masses():
 
 
 def test_library_protein_masses_and_metadata():
+    if not _need("Bio"):
+        return
     from Bio.SeqUtils.ProtParam import ProteinAnalysis
     for name, d in P.LIBRARY_PROTEINS.items():
         assert d["uniprot"] and d["mw_literature"] > 0 and d["sequence_check"], name
@@ -760,7 +782,10 @@ def test_length_correction_is_described_as_large_and_borrowed():
     assert abs(1 - P.peptide_length_factor(20) - 1 / 7) < 0.01 and abs(1 - P.peptide_length_factor(29) - 1 / 3) < 0.02
     assert abs(1 - P.peptide_length_factor(42) - 0.5) < 0.005
     # the stated provenance is the pyteomics Zubarev set (nano-LC, acetic acid): check the description we rely on
-    from pyteomics import achrom
+    try:
+        from pyteomics import achrom
+    except ImportError:
+        return                      # reference-library check only; everything above already ran
     assert P.LCP_LENGTH == achrom.RCs_zubarev["lcp"]
     zdoc = achrom.__doc__
     zi = zdoc.index("RCs_zubarev")
@@ -956,6 +981,8 @@ def test_model_rejects_foreign_compounds():
 # UV response
 # --------------------------------------------------------------------------- #
 def test_epsilon_280_equals_pace_and_biopython():
+    if not _need("Bio"):
+        return
     from Bio.SeqUtils.ProtParam import ProteinAnalysis
     rng = np.random.default_rng(8)
     seqs = [d["sequence"].replace("/", "") for d in P.LIBRARY_PROTEINS.values()] + \
