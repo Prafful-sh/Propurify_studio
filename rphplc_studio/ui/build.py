@@ -1,0 +1,47 @@
+"""Settings -> Ctx (conditions, method, analytes, simulation, advisories)."""
+from __future__ import annotations
+
+import dataclasses
+from typing import Optional, Tuple
+
+import streamlit as st
+
+from rplc import compounds as cmp
+from rplc import engine, learn, phases
+from rplc.phases import Conditions
+
+from .context import Ctx
+from .sidebar import Settings
+
+
+def build_method(s: Settings) -> engine.Method:
+    method = phases.make_method(
+        s.column_key, s.instrument_key, gradient=s.gradient, flow_mL_min=s.flow_mL_min, temp_C=s.temp_C,
+        organic=s.organic, additive=s.additive, detect_nm=s.detect_nm, inj_uL=s.inj_uL,
+        sample_phi=s.sample_phi, phi_B=s.phi_B, run_time_min=s.run_time_min,
+    )
+    col = method.column
+    if s.column_overrides:
+        col = dataclasses.replace(col, **s.column_overrides)
+    return method.replace(column=col, dwell_mL=s.dwell_mL, phi_A=s.phi_A)
+
+
+def build_ctx(s: Settings) -> Ctx:
+    cal: Tuple[float, float] = tuple(st.session_state.get("cal", (1.0, 0.0)))  # set by the Method-development tab
+    ligand = phases.COLUMNS[s.column_key]["column"].get("ligand", "C18")
+    cond = Conditions(ligand=ligand, organic=s.organic, additive=s.additive, temp_C=s.temp_C, cal=cal)
+    method = build_method(s)
+    cmp.assign_colors(s.compounds)
+    builder = cmp.make_builder(s.compounds, cond, s.detect_nm)
+    analytes = builder(method)
+    sim = engine.simulate(method, analytes)
+    ctx = Ctx(sample_kind=s.sample_kind, compounds=s.compounds, cond=cond, method=method, detect_nm=s.detect_nm,
+              analytes=analytes, sim=sim, column_key=s.column_key, instrument_key=s.instrument_key, builder=builder)
+    try:
+        ctx.advisories = learn.advise(method, sim, cond, s.compounds, s.detect_nm, column_key=s.column_key,
+                                      instrument_key=s.instrument_key)
+    except Exception as exc:  # noqa: BLE001 - advisor must never take the app down
+        ctx.advisories = []
+        ctx.notes["advisor_error"] = str(exc)
+    ctx.notes["noise"] = s.noise
+    return ctx
