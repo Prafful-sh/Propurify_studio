@@ -14,7 +14,6 @@ from rplc.compounds import Compound
 KINDS = {"Peptides": "peptide", "Proteins": "protein", "Small molecules": "small"}
 KIND_LABEL = {v: k for k, v in KINDS.items()}
 DETECT_CHOICES = [210, 214, 220, 254, 280]
-AUTO_PEPTIDE_MAX_AA = 50          # custom sequences longer than this are treated as proteins
 
 
 @dataclass
@@ -38,6 +37,7 @@ class Settings:
     run_time_min: Optional[float]
     noise: bool
     gradient_mode: str = "Linear"
+    autoscale: bool = True
 
 
 # --------------------------------------------------------------------------- #
@@ -136,14 +136,13 @@ def _sample_block(kind: str) -> List[Compound]:
                                placeholder=">my_peptide\nACDEFGHIK\n\nbinder_1,MKTAYIAKQR...")
             if txt.strip():
                 try:
-                    for nm, seq in peptides.parse_sequences(txt):
-                        is_pep = (kind == "peptide") if len(seq) <= AUTO_PEPTIDE_MAX_AA or kind == "peptide" else False
-                        if kind == "protein":
-                            is_pep = False
-                        c = (peptides.peptide_compound(seq, nm) if is_pep and len(seq) <= 80
-                             else peptides.protein_compound(seq, nm))
+                    for ps in peptides.parse_sequences_detailed(txt):
+                        if kind == "peptide":
+                            c = peptides.peptide_compound(ps.sequence, ps.name, nterm_acetyl=ps.nterm_acetyl, cterm_amide=ps.cterm_amide)
+                        else:
+                            c = peptides.protein_compound(ps.sequence, ps.name, nterm_acetyl=ps.nterm_acetyl)
                         custom.append(c)
-                    st.caption(f"Parsed {len(custom)} sequence(s).")
+                    st.caption(f"Parsed {len(custom)} sequence(s). 'Ac-' / '-NH2' end notation is understood.")
                 except Exception as exc:  # noqa: BLE001 - show parse problems to the user
                     st.error(f"Could not parse sequences: {exc}")
         else:
@@ -173,6 +172,9 @@ def _sample_block(kind: str) -> List[Compound]:
             c.name = f"{c.name} ({seen[c.name]})"
 
     with st.expander("Amounts (nmol injected)"):
+        st.checkbox("Auto-scale to avoid detector saturation", value=True, key="autoscale",
+                    help="Scales all amounts by one factor so the tallest peak is ~0.4 AU (UV detectors are linear only up to ~1-2 AU). "
+                         "The table then sets only the RELATIVE amounts. Untick to use the absolute values entered here.")
         df = pd.DataFrame({"Compound": [c.name for c in comps], "nmol": [float(c.amount_nmol) for c in comps]})
         edited = st.data_editor(df, key=f"amt_{kind}", hide_index=True, disabled=["Compound"], width="stretch",
                                 column_config={"nmol": st.column_config.NumberColumn(min_value=0.001, max_value=1e5, format="%.3f")})
@@ -194,6 +196,8 @@ def _gradient_block(kind: str):
         h0 = c2.number_input("Initial hold (min)", 0.0, 60.0, key="hold0", step=0.5)
         h1 = c1.number_input("Final hold / wash (min)", 0.0, 60.0, key="hold1", step=0.5)
         grad = engine.Gradient.linear(b0, b1, tg, initial_hold=h0, final_hold=h1)
+        if b1 <= b0:
+            st.caption("Note: the Method-development tools need an increasing gradient (start %B < end %B).")
     elif mode == "Multi-step table":
         if "grad_table" not in ss:
             ss["grad_table"] = pd.DataFrame({"time_min": [0.0, 30.0, 32.0, 36.0], "pct_B": [5.0, 65.0, 95.0, 95.0]})
@@ -289,4 +293,5 @@ def render_sidebar() -> Settings:
         temp_C=float(ss["temp_C"]), flow_mL_min=float(ss["flow"]), organic=ss["organic"], additive=ss["additive"],
         gradient=grad, phi_A=phi_A, phi_B=phi_B, dwell_mL=float(dwell), inj_uL=float(inj), sample_phi=sample_phi,
         detect_nm=float(det), column_overrides=overrides, run_time_min=run_time, noise=bool(noise), gradient_mode=mode,
+        autoscale=bool(ss.get("autoscale", True)),
     )

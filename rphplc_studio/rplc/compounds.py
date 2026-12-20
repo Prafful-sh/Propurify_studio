@@ -76,11 +76,20 @@ def to_analyte(c: Compound, cond: Conditions, detect_nm: float = 214.0) -> engin
     )
 
 
+def _extra_color(i: int) -> str:
+    """Distinct colour for index >= len(PALETTE): golden-angle hue walk with alternating lightness."""
+    import colorsys
+    h = (0.61803398875 * i) % 1.0
+    r, g, b = colorsys.hls_to_rgb(h, 0.38 if i % 2 else 0.50, 0.62)
+    return "#{:02X}{:02X}{:02X}".format(int(r * 255), int(g * 255), int(b * 255))
+
+
 def assign_colors(compounds: Sequence[Compound]) -> None:
-    """Give every compound without a colour a palette colour (in place)."""
+    """Give every compound without a colour a distinct colour (in place): the colour-blind-safe palette
+    first, then generated hues so runs with more than 16 compounds never repeat a colour."""
     for i, c in enumerate(compounds):
         if not c.color:
-            c.color = PALETTE[i % len(PALETTE)]
+            c.color = PALETTE[i] if i < len(PALETTE) else _extra_color(i)
 
 
 def build_analytes(compounds: Sequence[Compound], cond: Conditions, detect_nm: float = 214.0) -> List[engine.Analyte]:

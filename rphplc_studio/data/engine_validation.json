@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-19",
+  "generated": "2026-12-20",
   "numpy": "2.5.5",
   "closed_form": {
     "n_cases": 2000,
@@ -53,26 +53,26 @@
   "monte_carlo": [
     {
       "case": "peptide, 5-65 % / 30 min",
-      "sigma_theory_s": 2.3330701474767395,
-      "sigma_montecarlo_s": 2.2786655007365337,
-      "ratio": 1.0238756617514155,
-      "compression_G": 0.7885871913276922,
+      "sigma_theory_s": 2.452155882345053,
+      "sigma_montecarlo_s": 2.3955000715345474,
+      "ratio": 1.0236509326314536,
+      "compression_G": 0.7893968927108188,
       "n_molecules": 6000
     },
     {
       "case": "protein S=30, steep 5-95 % / 5 min",
-      "sigma_theory_s": 0.9796040947571729,
-      "sigma_montecarlo_s": 0.9839209289350159,
-      "ratio": 0.9956126208408682,
-      "compression_G": 0.5776131086997063,
+      "sigma_theory_s": 1.3855747444907456,
+      "sigma_montecarlo_s": 1.3925549076132064,
+      "ratio": 0.9949875131786189,
+      "compression_G": 0.584243689436418,
       "n_molecules": 6000
     },
     {
       "case": "small molecule, shallow 10-50 % / 60 min",
-      "sigma_theory_s": 8.282908989562998,
-      "sigma_montecarlo_s": 8.21753416146785,
-      "ratio": 1.0079555286063417,
-      "compression_G": 0.9562677090178485,
+      "sigma_theory_s": 8.388954188731377,
+      "sigma_montecarlo_s": 8.326053948420887,
+      "ratio": 1.007554628002671,
+      "compression_G": 0.9562749141015838,
       "n_molecules": 6000
     }
   ],

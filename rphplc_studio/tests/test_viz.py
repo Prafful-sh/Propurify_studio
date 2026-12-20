@@ -280,7 +280,8 @@ def test_van_deemter():
     ins = next(a for a in sim.analytes if a.name == "Insulin")
     D = float(ph.diffusion_cm2_s(ins.mw, ins.kind, pe["Insulin"], sim.method.temp_C, sim.method.organic))
     nu = sim.method.u0_cm_s * 5e-4 / D
-    h_expected = float(ph.reduced_plate_height(nu, ke["Insulin"], "protein")) * 5.0
+    kd = float(ph.pore_diffusion_hindrance(ins.mw, sim.method.column.pore_A))      # restricted pore diffusion, as in the engine
+    h_expected = float(ph.reduced_plate_height(nu, ke["Insulin"], "protein", kd)) * 5.0
     cur = [tr for tr in fig.data if tr.mode == "markers+text" and abs(tr.x[0] - 1.0) < 1e-12]
     ys = sorted(tr.y[0] for tr in cur)
     assert abs(ys[-1] - h_expected) < 1e-9 and ys[-1] > ys[0] * 1.5      # proteins: much higher H at normal flow

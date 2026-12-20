@@ -1631,12 +1631,10 @@ def _mean_ramp_slope(g: engine.Gradient) -> float:
     spec = parse_linear_gradient(g)
     if spec is not None:
         return abs(spec.slope_pct_per_min)
-    rt = g.ramp_time()
-    if rt <= 0:
+    r = g.main_ramp()                      # first change -> largest excursion (robust to wash + re-equilibration)
+    if r is None or r[1] - r[0] <= 0:
         return 0.0
-    arr = np.asarray(g.points)
-    ch = np.nonzero(np.abs(np.diff(arr[:, 1])) > 1e-12)[0]
-    return abs(arr[ch[-1] + 1, 1] - arr[ch[0], 1]) / rt
+    return abs(r[3] - r[2]) / (r[1] - r[0])
 
 
 def focused_gradient_plan(sim: engine.Simulation, target_index: int, *, window_pct: float = 3.0,
@@ -1921,12 +1919,10 @@ def gradient_slope_in_column_volumes(method: engine.Method) -> float:
     spec = parse_linear_gradient(method.gradient)
     if spec is not None:
         return abs(spec.b_end - spec.b_start) * method.t0_min / spec.t_gradient
-    arr = np.asarray(method.gradient.points)
-    ch = np.nonzero(np.abs(np.diff(arr[:, 1])) > 1e-12)[0]
-    rt = method.gradient.ramp_time()
-    if ch.size == 0 or rt <= 0:
+    r = method.gradient.main_ramp()
+    if r is None or r[1] - r[0] <= 0:
         return 0.0
-    return abs(arr[ch[-1] + 1, 1] - arr[ch[0], 1]) * method.t0_min / rt
+    return abs(r[3] - r[2]) * method.t0_min / (r[1] - r[0])
 
 
 def gradient_time_for_ke(S: float, delta_phi: float, t0_min: float, k_e: float = 1.0) -> float:
@@ -1971,13 +1967,13 @@ def snyder_steepness(method: engine.Method, analytes: Sequence[engine.Analyte]) 
     gradient - whereas peptides (S roughly 8-20) are frequently already in or above the 1-5 window, and short or narrow
     columns (small t0) push ``k_e`` up for the same gradient time (see the module docstring for worked numbers)."""
     spec = parse_linear_gradient(method.gradient)
-    pts = np.asarray(method.gradient.points)
-    ch = np.nonzero(np.abs(np.diff(pts[:, 1])) > 1e-12)[0]
+    ramp = method.gradient.main_ramp()
     if spec is not None:
         tG, b0, b1, hold = spec.t_gradient, spec.b_start, spec.b_end, spec.initial_hold
-    elif ch.size:
-        tG = method.gradient.ramp_time()
-        b0, b1, hold = float(pts[ch[0], 1]), float(pts[ch[-1] + 1, 1]), float(pts[ch[0], 0])
+    elif ramp is not None:
+        hold, tG, b0, b1 = ramp[0], ramp[1] - ramp[0], ramp[2], ramp[3]
+        if tG <= 0:
+            raise ValueError("step program: the gradient has no ramp (a pure %B step has no steepness b)")
     else:
         raise ValueError("isocratic method: gradient steepness is undefined")
     phi0, phi1 = float(method.phi_from_pct(b0)), float(method.phi_from_pct(b1))

@@ -118,3 +118,19 @@ def fmt_min(x: float, nd: int = 2) -> str:
 
 def fmt_s(x_min: float, nd: int = 1) -> str:
     return f"{x_min * 60:.{nd}f}"
+
+
+def fmt_k(k: float) -> str:
+    """Format a retention factor for display. Large-S solutes (proteins) have LSS extrapolations to the
+    starting composition of 1e5-1e20: show those as a bound instead of a meaningless number."""
+    if k != k:                       # NaN
+        return "n/a"
+    if k >= 1e6:
+        return "> 10⁶ (stays at head)"
+    if k >= 100:
+        return f"{k:,.0f}"
+    if k >= 10:
+        return f"{k:.1f}"
+    if k >= 0.01:
+        return f"{k:.2f}"
+    return f"{k:.1e}"

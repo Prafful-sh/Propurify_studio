@@ -41,6 +41,7 @@ PRESSURE_COLOR = "#B42318"
 def plotly_layout(title: str = "", height: int = 420, legend: bool = True) -> dict:
     """Base layout dict for plotly figures: ``fig.update_layout(**plotly_layout(...))``."""
     return dict(
+        template="plotly_white",   # pinned: importing streamlit switches plotly's global default template
         title=dict(text=title, x=0.0, xanchor="left", font=dict(size=15, color=INK_HEADING)),
         height=height,
         paper_bgcolor=BG_SURFACE,

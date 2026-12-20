@@ -130,6 +130,12 @@ def render(ctx) -> None:
         stated = ""
     st.markdown(callout("info", "", stated + (
         "<ul><li>No retention-time benchmark against measured data has been run for peptides, proteins or small molecules.</li>"
+        "<li>Absolute <b>peak widths and peak capacities are probably optimistic</b>, especially for proteins (an independent review of the model output "
+        "estimated by recollection, not by measurement, that real peak capacities may be 1.5-2x lower). The plate-height constants are teaching values.</li>"
+        "<li>Pore size acts on <b>efficiency only</b> (restricted diffusion of large solutes in narrow pores, Renkin hindrance); the loss of accessible "
+        "surface - i.e. lower retention and recovery of proteins on 100 &Aring; packings - is not modelled.</li>"
+        "<li>Retention factors of proteins at the starting composition are extrapolations of log k &minus; S&phi; and can be astronomically large "
+        "(shown as '&gt; 10<sup>6</sup>'); only the region near elution is meaningful.</li>"
         "<li>Peak tailing (silanol/metal interactions, overload) is not predicted unless you add a tail by hand; real peaks of basic peptides in formic acid, "
         "or of proteins at low temperature, are broader than modelled.</li>"
         "<li>Non-LSS behaviour (curved log k vs φ, on/off protein behaviour, conformational changes on the column), adsorption losses, "

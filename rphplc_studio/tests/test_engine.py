@@ -288,6 +288,33 @@ def test_gradient_validation():
     assert abs(float(g.pct_at(7.0)) - 30.0) < 1e-12 and g.ramp_time() == 10.0
 
 
+def test_main_ramp_survives_wash_and_reequilibration():
+    g = E.Gradient([(0, 5), (2, 5), (25, 60), (26, 95), (30, 95), (31, 5), (40, 5)])
+    assert g.main_ramp() == (2.0, 26.0, 5.0, 95.0)          # from the first change to the largest excursion
+    assert g.ramp_time() == 24.0                            # not 38 min: the return to 5 %B is not part of the ramp
+    assert E.Gradient([(0, 10), (10, 10), (10, 40), (30, 40)]).ramp_time() == 0.0    # pure step: no ramp
+    assert E.Gradient.isocratic(30, 10).main_ramp() is None
+    assert E.Gradient([(0, 80), (10, 20), (20, 20)]).main_ramp() == (0.0, 10.0, 80.0, 20.0)   # reverse ramp
+    lin = E.Gradient.linear(5, 65, 30, initial_hold=2, final_hold=3)
+    assert lin.main_ramp() == (2.0, 32.0, 5.0, 65.0)
+
+
+def test_pore_size_hinders_large_solutes_only():
+    rh_lys, rh_bsa = float(ph.hydrodynamic_radius_nm(14313.0)), float(ph.hydrodynamic_radius_nm(66463.0))
+    assert 1.9 < rh_lys < 2.3 and 3.3 < rh_bsa < 3.8                   # literature Stokes radii ~2.0-2.2 and ~3.5 nm
+    kd = lambda mw, pore: float(ph.pore_diffusion_hindrance(mw, pore))
+    assert kd(14313.0, 100) < kd(14313.0, 300) < kd(14313.0, 1000) <= 1.0
+    assert kd(200.0, 100) > 0.7 and kd(200.0, 300) > 0.9                # small molecules barely feel the pores
+    assert kd(66463.0, 100) < 0.1                                       # BSA in 100 A pores: practically excluded
+    sig = {}
+    for pore in (100, 300):
+        m = E.Method(column=E.Column(250, 4.6, 5.0, pore_A=pore), gradient=E.Gradient.linear(5, 95, 30), temp_C=40.0)
+        for kind, mw, lkw, S in (("protein", 14313.0, 18.0, 40.0), ("small", 200.0, 1.8, 3.5)):
+            sig[(kind, pore)] = E.simulate(m, [E.Analyte("x", lkw, S, mw=mw, kind=kind)]).h_eff[0]
+    assert sig[("protein", 100)] > 1.4 * sig[("protein", 300)]          # proteins need wide pores
+    assert sig[("small", 100)] < 1.05 * sig[("small", 300)]
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:

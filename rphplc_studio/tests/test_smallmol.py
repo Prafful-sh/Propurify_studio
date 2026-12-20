@@ -204,7 +204,7 @@ def test_base_retention_rises_with_ph_at_eluent_level():
         c = lib(name)
         with additive("TEST_A2", ph=2.0) as c2, additive("TEST_A10", ph=10.0) as c10:
             lo, hi = logk(c, c2, 50.0), logk(c, c10, 50.0)
-        assert hi - lo > 0.8, (name, hi, lo)            # neutral base is retained far more than the cation
+        assert hi - lo > 0.6, (name, hi, lo)            # neutral base is retained far more than the cation
         assert hi - lo < 3.0
 
 
@@ -236,18 +236,19 @@ def test_ref_params_formulas_neutral():
     assert abs(sm.ref_params(u, COND)[0] - sm.A_LOGKW * 2.73) < 1e-12
 
 
-def test_toluene_k_at_50pct_acn_order_3_to_5():
+def test_toluene_k_at_50pct_acn_order_2():
     k = sm.k_ref(lib("Toluene"), COND, 50.0)
-    assert 3.0 <= k <= 5.0, k
+    assert 1.8 <= k <= 2.6, k                 # typical textbook order for toluene on C18/ACN (recalled, not verified)
+    assert 1.0 <= sm.k_ref(lib("Benzene"), COND, 50.0) <= 1.6
     lkw, S = sm.ref_params(lib("Toluene"), COND)
-    assert 0.55 < lkw / S < 0.80          # toluene k = 1 at roughly 60-75 % ACN (module docstring check)
+    assert 0.50 < lkw / S < 0.70          # toluene k = 1 at roughly 50-70 % ACN (module docstring check)
     # the documented failure of the pure Snyder rule for toluene (why S_HYD exists)
     tol = lib("Toluene")
     pure = 10 ** (0.85 * tol.meta["logP"] - 0.25 * math.sqrt(tol.mw) * 0.5)
     assert pure > 10
     pure_k1 = 100 * 0.85 * tol.meta["logP"] / (0.25 * math.sqrt(tol.mw))
     assert pure_k1 > 90                 # pure Snyder S would need ~95 % ACN for k = 1 (docstring check)
-    assert abs(lkw / S * 100 - 65.4) < 0.1 and abs(S - 3.47) < 0.01     # numbers quoted in the docstring
+    assert abs(lkw / S * 100 - 58.7) < 0.1 and abs(S - 3.87) < 0.01     # numbers quoted in the docstring
 
 
 def test_S_in_snyder_like_range_for_typical_drug_sizes():
@@ -265,10 +266,10 @@ def test_alkylphenone_ladder_constant_increment_per_ch2():
     for pct in ks:
         lk = np.array([logk(lib(n), COND, pct) for n in PHENONES])
         inc = np.diff(lk)
-        assert np.all(inc > 0.15) and np.all(inc < 0.40), (pct, inc)
+        assert np.all(inc > 0.12) and np.all(inc < 0.40), (pct, inc)
         assert inc.max() - inc.min() < 0.10, (pct, inc)          # nearly constant log k step per CH2
         alpha = 10 ** inc
-        assert 1.5 < alpha.min() and alpha.max() < 2.3
+        assert 1.3 < alpha.min() and alpha.max() < 2.4
     # increment shrinks as organic content rises (LSS: d log alpha / d phi = -dS)
     inc50 = np.diff([logk(lib(n), COND, 50.0) for n in PHENONES]).mean()
     inc65 = np.diff([logk(lib(n), COND, 65.0) for n in PHENONES]).mean()
@@ -285,14 +286,14 @@ def test_alkylbenzene_ladder_regular_ch2_spacing():
     ladder is regular like the other homologous series."""
     for pct in (30.0, 50.0, 65.0):
         inc = _ladder_logk_steps(ALKYLBENZENES, pct)
-        assert np.all(inc > 0.15) and np.all(inc < 0.40), (pct, inc)
+        assert np.all(inc > 0.12) and np.all(inc < 0.40), (pct, inc)
         assert inc.max() - inc.min() < 0.03, (pct, inc)                 # was 0.19 at 50 % ACN
         assert np.all(np.diff(inc) > -0.01), (pct, inc)                 # no step shrinks along the ladder
         alpha = 10 ** inc
-        assert 1.55 < alpha.min() and alpha.max() < 2.35, (pct, alpha)
-    # numbers quoted in the module docstring (50 % ACN: alpha 1.83-1.90)
+        assert 1.35 < alpha.min() and alpha.max() < 2.35, (pct, alpha)
+    # numbers quoted in the module docstring (50 % ACN: alpha 1.66-1.73)
     alpha50 = 10 ** _ladder_logk_steps(ALKYLBENZENES, 50.0)
-    assert 1.80 < alpha50.min() and alpha50.max() < 1.93
+    assert 1.62 < alpha50.min() and alpha50.max() < 1.78
     assert alpha50[-1] - alpha50[0] < 0.1
 
 
@@ -305,15 +306,15 @@ def test_unregularised_alkylbenzene_logP_gives_irregular_ladder_root_cause():
     inc = np.diff([logk(c, COND, 50.0) for c in comps])
     assert inc.max() - inc.min() > 0.15                                   # reviewer: 0.186
     assert np.diff(inc).max() > 0.05 and np.diff(inc).min() < -0.05       # non-monotonic step sizes
-    assert 1.5 < 10 ** inc.min() < 1.6 and 10 ** inc.max() > 2.3          # alpha(CH2) 1.53 ... 2.35
-    # ... and the resulting retention-time gaps in the 5-95 %B / 20 min gradient (docstring: 2.2, 1.1, 1.35, 1.6 min)
+    assert 1.38 < 10 ** inc.min() < 1.48 and 10 ** inc.max() > 2.0        # alpha(CH2) 1.42 ... 2.08
+    # ... and the resulting retention-time gaps in the 5-95 %B / 20 min gradient (docstring: 1.9, 0.9, 1.1, 1.2 min)
     method = E.Method(column=E.Column(150, 4.6, 5.0), gradient=E.Gradient.linear(5, 95, 20), flow_mL_min=1.0)
     t = E.simulate(method, CP.build_analytes(comps, COND, 214.0)).t_R
     gaps = np.diff(t)
-    assert np.allclose(gaps, [2.20, 1.12, 1.35, 1.57], atol=0.03), gaps
-    assert np.diff(gaps).max() > 0.2                                       # gaps grow again: not monotone
+    assert np.allclose(gaps, [1.86, 0.92, 1.10, 1.24], atol=0.03), gaps
+    assert np.diff(gaps).max() > 0.12                                      # gaps grow again: not monotone
     new_t = E.simulate(method, CP.build_analytes([lib(n) for n in ALKYLBENZENES], COND, 214.0)).t_R
-    assert np.allclose(np.diff(new_t), [2.00, 1.63, 1.32, 1.15], atol=0.03), np.diff(new_t)     # docstring values
+    assert np.allclose(np.diff(new_t), [1.69, 1.34, 1.07, 0.91], atol=0.03), np.diff(new_t)     # docstring values
 
 
 def test_alkylbenzene_logP_series_regularisation_is_a_flagged_least_squares_line():
@@ -350,9 +351,9 @@ def test_all_homologous_ladders_have_regular_log_k_steps():
         for pct in (30.0, 50.0, 65.0):
             inc = _ladder_logk_steps(names, pct)
             assert inc.max() - inc.min() < 0.05, (label, pct, np.round(inc, 3))   # docstring: within ~0.05
-            assert np.all(inc > 0.15) and np.all(inc < 0.45), (label, pct, inc)
+            assert np.all(inc > 0.12) and np.all(inc < 0.45), (label, pct, inc)
             a = 10 ** inc
-            lo, hi = {50.0: (1.8, 2.15), 65.0: (1.55, 1.9)}.get(pct, (1.5, 2.6))
+            lo, hi = {50.0: (1.6, 1.95), 65.0: (1.38, 1.7)}.get(pct, (1.5, 2.6))
             assert lo < a.min() and a.max() < hi, (label, pct, np.round(a, 2))
         # the logP steps behind it (docstring: phenones 0.54-0.61, parabens 0.51-0.57)
     lp = lambda names: np.diff([sm.LIBRARY_SMALL[n]["logP"] for n in names])
@@ -571,17 +572,17 @@ def test_polar_limits_documented_in_docstring_are_true_for_the_model():
     assert np.all((lp_ - Sp * phi) > (lc - Sc * phi))
     # (c) hydrocortisone numbers
     lh, Sh = sm.ref_params(lib("Hydrocortisone"), COND)
-    assert abs(Sh - 5.40) < 0.005 and abs(lh - 1.37) < 0.005
+    assert abs(Sh - 5.65) < 0.005 and abs(lh - 1.37) < 0.005
     k = lambda n, pct: 10 ** _logk_at(n, pct)
-    assert abs(k("Hydrocortisone", 35.0) - 0.30) < 0.005 and abs(k("Hydrocortisone", 50.0) - 0.046) < 0.001
-    assert abs(100 * lh / Sh - 25.3) < 0.1                                     # k = 1 at ~25 % ACN
-    assert abs(k("Testosterone", 35.0) - 7.4) < 0.1 and abs(k("Testosterone", 50.0) - 1.1) < 0.05
+    assert abs(k("Hydrocortisone", 35.0) - 0.25) < 0.005 and abs(k("Hydrocortisone", 50.0) - 0.035) < 0.001
+    assert abs(100 * lh / Sh - 24.2) < 0.1                                     # k = 1 at ~24 % ACN
+    assert abs(k("Testosterone", 35.0) - 5.0) < 0.1 and abs(k("Testosterone", 50.0) - 0.61) < 0.02
     gap = _logk_at("Testosterone", 50.0) - _logk_at("Hydrocortisone", 50.0)
-    assert 1.3 < gap < 1.45 and 20 < 10 ** gap < 26                            # "~ 1.4 log units, factor ~ 23"
+    assert 1.15 < gap < 1.3 and 14 < 10 ** gap < 20                            # "~ 1.2 log units, factor ~ 17"
     # (d) four of the eight 'Drug-like mix' members have k <= 0.06 at 50 % ACN (void marker incl.)
     low = [n for n in sm.MIXES["Drug-like mix"] if n == "Uracil" or k(n, 50.0) <= 0.06]
     assert sorted(low) == sorted(["Uracil", "Paracetamol", "Caffeine", "Hydrocortisone"])
-    assert all(k(n, 50.0) > 0.4 for n in ("Carbamazepine", "Diazepam", "Testosterone", "Progesterone"))
+    assert all(k(n, 50.0) > 0.25 for n in ("Carbamazepine", "Diazepam", "Testosterone", "Progesterone"))
     # (e) polar base at pH 2: metoprolol k ~ 1 at 5 % ACN and < 0.1 at 50 %
     assert 0.8 < k("Metoprolol", 5.0) < 1.5 and k("Metoprolol", 50.0) < 0.1
     # (f) b = 0: with logD_eff <= 0 log kw can never exceed 0 (the root cause stated in the docstring)
@@ -627,7 +628,7 @@ def test_reviewed_polar_entries_carry_model_warnings_matching_the_model():
     # module docstring states them too
     doc = sm.__doc__
     for needle in ("ORDER of the headline polar pairs is reversed", "theophylline AFTER caffeine",
-                   "paracetamol AFTER caffeine", "hydrocortisone", "k = 1 at 25 % ACN", "model_warnings",
+                   "paracetamol AFTER caffeine", "hydrocortisone", "k = 1 at 24 % ACN", "model_warnings",
                    "Homologous series", "series-regularised", "b = 0"):
         assert needle in doc, needle
 

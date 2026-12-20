@@ -781,19 +781,26 @@ COLUMNS: Dict[str, dict] = {
 #                 (a 10 degC rise lowers k by roughly 15 %); NOT benchmarked here.
 #   peptide -25   -> about -3.4 % k per degC (more contact area -> larger |dH|).  Equivalent to
 #                 roughly 1 % organic per 10 degC at S ~ 14.  Illustrative.
-#   protein -60   -> about -7.9 % k per degC at 25 degC.  Very approximate: real protein behaviour
+#   protein -100  -> about -12.7 % k per degC at 25 degC.  Very approximate: real protein behaviour
 #                 is not van't Hoff-like (conformation changes, unfolding and on-column
 #                 aggregation/refolding make the trend non-monotonic for some proteins).
+#                 Chosen so that, per degC, the shift in the ELUTION composition of a protein
+#                 (d log kw / S, with S ~ 30-60) is at least that of a peptide (an earlier -60 kJ/mol
+#                 made proteins respond LESS than peptides, which is backwards; the integration test
+#                 flagged it).  Illustrative; real proteins typically shift a few % ACN over 30 K.
 # CONTRACT.md quotes 0.5-1.5 % per degC for small molecules; the task brief said 1.5-3 %; the
 # value used (1.6 %) is at the upper end of the former and lower end of the latter.
 # Constant dH (no dCp).
-_DELTA_H_J_MOL: Dict[str, float] = {"small": -12.0e3, "peptide": -25.0e3, "protein": -60.0e3}
+_DELTA_H_J_MOL: Dict[str, float] = {"small": -12.0e3, "peptide": -25.0e3, "protein": -100.0e3}
 
 # S decreases weakly with T: part of the enthalpy at phi = 0 is lost by phi = 1 (dH becomes less
 # negative with organic), which makes S fall slowly as T rises.  Order-of-magnitude estimate
 # -0.05 to -0.1 % per K for representative S; -0.1 % per K used, clamped to a +/-30 % range.
-# Illustrative: a secondary correction to the d_logkw term.
-_S_TEMP_COEF_PER_K = -0.001
+# Illustrative: a secondary correction to the d_logkw term.  For proteins (S ~ 30-100) a size-independent
+# -0.1 %/K would shift S*phi_e by about as much as the van't Hoff term shifts log kw and cancel most of the
+# temperature response, so a 3x smaller coefficient is used for them.
+_S_TEMP_COEF_PER_K_BY_KIND: Dict[str, float] = {"small": -0.001, "peptide": -0.001, "protein": -0.0003}
+_S_TEMP_COEF_PER_K = -0.001                  # kept for backwards compatibility (small molecules / peptides)
 _S_TEMP_FACTOR_BOUNDS = (0.7, 1.3)
 _TEMP_RANGE_C = (0.0, 150.0)
 
@@ -814,7 +821,7 @@ def temperature_effect(temp_C: float, kind: str) -> Tuple[float, float]:
     t_k, t_ref = t + 273.15, REF_TEMP_C + 273.15
     d_logkw = (-_DELTA_H_J_MOL[kind] / (_R * _LN10)) * (1.0 / t_k - 1.0 / t_ref)
     lo, hi = _S_TEMP_FACTOR_BOUNDS
-    s_factor = min(max(1.0 + _S_TEMP_COEF_PER_K * (t - REF_TEMP_C), lo), hi)
+    s_factor = min(max(1.0 + _S_TEMP_COEF_PER_K_BY_KIND[kind] * (t - REF_TEMP_C), lo), hi)
     return d_logkw + 0.0, s_factor
 
 

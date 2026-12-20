@@ -499,7 +499,7 @@ def test_app_temperature_coefficient_quote():
     f = getattr(phases, "percent_k_change_per_degC", None)
     if f is None:
         return
-    assert -2.5 < f("small") < -1.0 and -4.5 < f("peptide") < -2.5 and -10.0 < f("protein") < -5.0
+    assert -2.5 < f("small") < -1.0 and -4.5 < f("peptide") < -2.5 and -15.0 < f("protein") < -8.0
     assert "roughly −2 % per °C for small molecules" in _card("temperature")["body"]
 
 

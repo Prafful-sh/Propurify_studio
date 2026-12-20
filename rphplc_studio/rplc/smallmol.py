@@ -52,32 +52,33 @@ Retention follows the linear-solvent-strength (LSS) model used by ``engine``:
 3. LSS parameters:
 
        log_kw = A_LOGKW * logD_eff + B_LOGKW                   A_LOGKW = 0.85, B_LOGKW = 0.0
-       S      = 0.25 * sqrt(MW) + S_HYD * max(logD_eff, 0)     S_HYD   = 0.40
+       S      = 0.25 * sqrt(MW) + S_HYD * max(logD_eff, 0)     S_HYD   = 0.55
 
    * a = 0.85, b = 0 is the supplied starting point from alkylbenzene data (not re-derived).
      b = 0 is also the root of the polar-solute failures listed under "Known limitations": a
      solute with logD_eff <= 0 can never reach log_kw > 0, i.e. k > 1 is impossible even in
      pure water.  A positive b was NOT introduced, because no measured retention data are
      available offline to fix b and S_HYD together (a larger b needs a larger S_HYD to keep toluene
-     at k ~ 3-5: b = 0.5 would need S_HYD ~ 0.77 and give S ~ 7.4 for progesterone instead of 6.0);
+     at k ~ 2: b = 0.5 would need S_HYD ~ 0.9 and give S ~ 8 for progesterone instead of ~6.5);
      changing them blindly would only trade one unquantified error for another.  The consequences are therefore disclosed and flagged
      (``model_warnings``, ``model_warning`` library keys) rather than tuned away.
    * S: Snyder's rule S ~ 0.25 sqrt(M) (typical 3-5 for M = 150-300) is used as the base.
      CHECK: with a = 0.85, b = 0 and the pure Snyder S, toluene (library logP 2.67 = series-
      regularised, experimental 2.73; M 92.1) gets log_kw = 2.27, S = 2.40, i.e. k = 12 at 50 % ACN
-     and k = 1 only at ~95 % ACN (unrealistic: toluene is only just retained at ~65-70 % ACN on
+     and k = 1 only at ~95 % ACN (unrealistic: toluene is only just retained at ~55-65 % ACN on
      C18).  The Snyder rule under-estimates S for small hydrophobic solutes.  The additive term
-     0.40*logD gives S = 3.47 for toluene (k = 3.4 at 50 % ACN, k = 1 at 65 % ACN).  The 0.40 was
-     chosen by this reasoning (toluene k of order 3-5 at 50 % ACN, as required by the module brief);
-     it is NOT a literature constant.
-   * Methylene selectivity.  With the library logP values the three homologous ladders
-     (alkylbenzenes, alkylphenones, parabens) give alpha(CH2) ~ 1.8-2.1 at 50 % ACN and ~ 1.6-1.9 at
-     65 % ACN, and every ladder has a log k step per CH2 that is constant to within about 0.05
-     between 30 and 65 % ACN (see "Homologous series" below; checked in tests).  Values quoted for
-     real C18/ACN systems are probably somewhat lower (not verified here), so the model likely
-     over-spaces homologues slightly.  In the (regularised) alkylbenzene ladder the log k step
-     grows very slightly along the series (alpha(CH2) up by ~ 0.05-0.08 from the first to the last
-     step) because the sqrt(MW) term of S increases by less per CH2 as the molecule grows.
+     0.55*logD gives S = 3.87 for toluene (k = 2.2 at 50 % ACN, k = 1 at ~59 % ACN; benzene k = 1.3
+     at 50 % ACN).  The 0.55 was chosen so that the model reproduces the *typical* textbook behaviour of
+     alkylbenzenes on C18/ACN (benzene k of order 1-1.5, methylene selectivity alpha(CH2) of order 1.6-1.7 at
+     50 % ACN, recalled and NOT verified against data offline); it is NOT a literature constant.  (An earlier
+     value of 0.40 followed an over-high toluene target k of 3-5 and gave alpha(CH2) ~ 1.9, too high.)
+   * Methylene selectivity.  With the library logP values the homologous ladders give alpha(CH2) ~ 1.7
+     (alkylbenzenes, 1.66-1.73) to ~ 1.8 (alkylphenones, 1.75-1.91) at 50 % ACN, falling with rising
+     organic content (LSS: d log alpha / d phi = -dS), and every ladder has a log k step per CH2 that is
+     nearly constant (see "Homologous series" below; checked in tests).  Textbook values for C18/ACN are
+     of the order of 1.5-1.7 at 50 % ACN (recalled, not verified here), so the model may over-space
+     homologues slightly.  The alkylphenone ladder is a little less regular than the alkylbenzene ladder because
+     its logP values are experimental and uneven.
    * Override per compound: ``meta['log_kw_ref']`` and ``meta['S_ref']``.
    * Void marker (``meta['void_marker']``): log_kw = -4, S = 1 -> k ~ 1e-4, elutes at t0.
 
@@ -88,15 +89,15 @@ Retention of a homologous series on C18 is, to a good approximation, linear in c
 octanol/water logP does not follow this as cleanly: the recalled alkylbenzene values 2.13, 2.73,
 3.15, 3.69, 4.38 (benzene .. butylbenzene) give steps of 0.60, 0.42, 0.54, 0.69 per CH2.  Because
 the model passes logP straight into log k, these steps used to appear as an irregular, non-monotonic
-CH2 spacing (alpha(CH2) at 50 % ACN of 1.97, 1.53, 1.86, 2.35; retention-time gaps of 2.2, 1.1, 1.35,
-1.6 min in a 5-95 %B / 20 min gradient), i.e. an artefact of the logP table, not chromatography.  The
+CH2 spacing (alpha(CH2) at 50 % ACN of 1.78, 1.42, 1.69, 2.08; retention-time gaps of 1.9, 0.9, 1.1,
+1.2 min in a 5-95 %B / 20 min gradient), i.e. an artefact of the logP table, not chromatography.  The
 root cause is fixed in the data, not by a retention-side patch: the library stores for the five
 alkylbenzenes the least-squares straight line through the recalled values (``ALKYLBENZENE_LOGP``,
 slope ``ALKYLBENZENE_LOGP_PER_CH2`` = 0.55 per CH2, largest deviation from the recalled values
 0.07 logP, i.e. at most ~ 0.06 in log k), tagged ``logP_source`` "series-regularised" with the
 recalled number kept in ``logP_experimental``.  The slope agrees with the +0.54 per CH2 used for the
-estimated alkylphenones.  The retention-time gaps in the same gradient are now 2.0, 1.6, 1.3, 1.15 min
-(shrinking along the series, as expected from gradient compression), with alpha(CH2) 1.83-1.90 at
+estimated alkylphenones.  The retention-time gaps in the same gradient are now 1.7, 1.3, 1.1, 0.9 min
+(shrinking along the series, as expected from gradient compression), with alpha(CH2) 1.66-1.73 at
 50 % ACN.  The alkylphenone and paraben ladders are used as recalled: their recalled logP steps vary far
 less (0.54-0.61 and 0.51-0.57 per CH2; log k steps constant to ~ 0.04-0.05 between 30 and 65 % ACN),
 which is checked in the tests together with the rule that a ladder whose recalled logP steps vary by
@@ -121,10 +122,10 @@ Known limitations (user-facing)
     are predicted to be unretained (k < 1) at every mobile-phase composition and elute close to t0,
     whereas they are normally retained appreciably in highly aqueous eluents.
   - Large polar solutes are strongly under-retained at moderate organic content: S grows as
-    sqrt(MW) irrespective of polarity, so hydrocortisone (MW 362, logP 1.61) has S = 5.40 with
-    log_kw = 1.37 and k = 0.30 at 35 % ACN and 0.046 at 50 % ACN (k = 1 at 25 % ACN), while
-    testosterone has k = 7.4 and 1.1 at the same compositions; the model separates the two by
-    ~ 1.4 log units (a factor ~ 23) at 50 % ACN, which is probably much more than seen on real
+    sqrt(MW) irrespective of polarity, so hydrocortisone (MW 362, logP 1.61) has S = 5.65 with
+    log_kw = 1.37 and k = 0.25 at 35 % ACN and 0.035 at 50 % ACN (k = 1 at 24 % ACN), while
+    testosterone has k = 5.0 and 0.61 at the same compositions; the model separates the two by
+    ~ 1.2 log units (a factor ~ 17) at 50 % ACN, which is probably much more than seen on real
     columns (not quantified here).  In the isocratic 50 % ACN "Drug-like mix" four of the eight
     members (void marker, paracetamol, caffeine, hydrocortisone) have k <= 0.06, i.e. elute
     within ~ 6 % of t0.
@@ -216,7 +217,7 @@ LN10 = math.log(10.0)
 A_LOGKW = 0.85                 # slope of log_kw vs logD_eff (supplied alkylbenzene starting point)
 B_LOGKW = 0.0                  # intercept (supplied starting point)
 S_SNYDER_COEF = 0.25           # Snyder rule: S ~ 0.25 * sqrt(MW)
-S_HYD = 0.40                   # additive S increment per logD unit (tuned: toluene k ~ 3.4 at 50 % ACN)
+S_HYD = 0.55                   # additive S increment per logD unit (tuned: benzene k ~ 1.3, toluene k ~ 2.2, alpha(CH2) ~ 1.7 at 50 % ACN)
 ION_LOGP_DROP = 3.5            # octanol-type drop for logD(): ionised ~3-4 log below neutral (assumption)
 ION_LOGP_DROP_CHROM = 2.5      # anion drop used for retention (tuned for plausibility, see docstring)
 ION_LOGP_DROP_CHROM_CATION = 2.0   # cation drop used for retention (tuned for plausibility)
@@ -491,7 +492,7 @@ def ref_params(c: Compound, cond: Any) -> Tuple[float, float]:
 
         logD_eff = chromatographic logD at the aqueous pH of ``cond.additive``
         log_kw   = 0.85 * logD_eff + 0.0
-        S        = 0.25 * sqrt(MW) + 0.40 * max(logD_eff, 0)
+        S        = 0.25 * sqrt(MW) + 0.55 * max(logD_eff, 0)
 
     The aqueous pH is read from ``phases.ADDITIVES[cond.additive]['ph']`` (default 2.0 if the key is
     unknown); apparent pKa shifts in acetonitrile/water are ignored.  A void marker returns

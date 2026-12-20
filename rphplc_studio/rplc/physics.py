@@ -157,12 +157,36 @@ _KNOX = {
 }
 
 
-def reduced_plate_height(nu, k, kind: str = "small"):
+def hydrodynamic_radius_nm(mw) -> np.ndarray:
+    """Stokes radius (nm) of a compact solute, consistent with the Young et al. diffusion law used in
+    :func:`diffusion_cm2_s`:  R_h = kT / (6 pi eta D)  with  D = 8.34e-8 T / (eta M^(1/3))  ->  R_h = 0.0878 M^(1/3) nm.
+    Gives ~2.1 nm for lysozyme and ~3.6 nm for serum albumin (literature ~1.9-2.2 and ~3.5 nm)."""
+    return 0.0878 * np.maximum(np.asarray(mw, dtype=float), 30.0) ** (1.0 / 3.0)
+
+
+def pore_diffusion_hindrance(mw, pore_A: float):
+    """Renkin hindrance factor K_d (0..1) for diffusion of a rigid sphere of radius R_h inside a cylindrical
+    pore of diameter ``pore_A`` (Angstrom):  K_d = 1 - 2.104 l + 2.09 l^3 - 0.95 l^5,  l = R_h / r_pore.
+
+    It multiplies the free diffusivity inside the particle, so the intraparticle (stagnant mobile-phase)
+    mass-transfer term of the Knox equation grows as 1/K_d.  ~1 for small molecules, ~0.7 for a 14 kDa protein in
+    300 A pores, ~0.25 in 100 A pores - why proteins need wide-pore packings.  Clamped to >= 0.03 (solutes larger than
+    ~0.8 of the pore radius are practically excluded).  Teaching-grade: pores are not uniform cylinders; the
+    accompanying loss of accessible surface (retention) is NOT modelled."""
+    lam = np.clip(hydrodynamic_radius_nm(mw) / (0.05 * float(pore_A)), 0.0, 1.0)
+    kd = 1.0 - 2.104 * lam + 2.09 * lam ** 3 - 0.95 * lam ** 5
+    return np.maximum(kd, 0.03)
+
+
+def reduced_plate_height(nu, k, kind: str = "small", hindrance=1.0):
     """Knox reduced plate height h = H/dp as a function of reduced velocity nu = u dp / D_m.
 
-        h = A nu^(1/3) + B / nu + [c_m + c_s (k/(1+k))^2] nu
+        h = A nu^(1/3) + B / nu + [c_m / K_d + c_s (k/(1+k))^2] nu
+
+    ``hindrance`` = K_d from :func:`pore_diffusion_hindrance` (1 = unhindered, the default).
     """
     a, b, c_m, c_s = _KNOX.get(kind, _KNOX["small"])
     nu = np.maximum(np.asarray(nu, dtype=float), 0.05)
     k = np.maximum(np.asarray(k, dtype=float), 0.0)
-    return a * nu ** (1.0 / 3.0) + b / nu + (c_m + c_s * (k / (1.0 + k)) ** 2) * nu
+    kd = np.maximum(np.asarray(hindrance, dtype=float), 0.03)
+    return a * nu ** (1.0 / 3.0) + b / nu + (c_m / kd + c_s * (k / (1.0 + k)) ** 2) * nu

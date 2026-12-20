@@ -129,14 +129,27 @@ class Gradient:
         arr = np.asarray(self.points)
         return np.interp(np.asarray(t, dtype=float), arr[:, 0], arr[:, 1])
 
-    def ramp_time(self) -> float:
-        """Duration between the first and last breakpoint where %B actually changes."""
+    def main_ramp(self):
+        """The main gradient ramp as ``(t_start, t_end, b_start, b_end)`` (min, min, %B, %B), or ``None``
+        for an isocratic program.
+
+        It runs from the first change in %B to the *first time the largest excursion from the initial %B is
+        reached*, so washing at high %B and returning to the starting composition for re-equilibration
+        (e.g. 5 -> 60 -> 95 -> hold -> 5) does not make the ramp look flat or inflate its duration.
+        A pure step (no time between the change and the extreme) returns ``t_end == t_start``."""
         arr = np.asarray(self.points)
-        d = np.abs(np.diff(arr[:, 1]))
-        idx = np.nonzero(d > 1e-12)[0]
-        if idx.size == 0:
-            return 0.0
-        return float(arr[idx[-1] + 1, 0] - arr[idx[0], 0])
+        t, b = arr[:, 0], arr[:, 1]
+        ch = np.nonzero(np.abs(np.diff(b)) > 1e-12)[0]
+        if ch.size == 0:
+            return None
+        i0 = int(ch[0])
+        j = max(int(np.argmax(np.abs(b - b[0]))), i0 + 1)
+        return float(t[i0]), float(t[j]), float(b[i0]), float(b[j])
+
+    def ramp_time(self) -> float:
+        """Duration (min) of the main ramp (see :meth:`main_ramp`); 0 for isocratic or pure-step programs."""
+        r = self.main_ramp()
+        return 0.0 if r is None else float(r[1] - r[0])
 
 
 @dataclass
@@ -532,7 +545,8 @@ def _plate_height_tilde(method: Method, analyte: Analyte, phi, k) -> np.ndarray:
     dp_cm = col.dp_um * 1e-4
     D = ph.diffusion_cm2_s(analyte.mw, analyte.kind, phi, method.temp_C, method.organic)
     nu = u * dp_cm / D
-    h = ph.reduced_plate_height(nu, k, analyte.kind)
+    kd = float(ph.pore_diffusion_hindrance(analyte.mw, col.pore_A))      # restricted diffusion in the pores
+    h = ph.reduced_plate_height(nu, k, analyte.kind, kd)
     return h * (col.dp_um * 1e-3) / col.length_mm
 
 

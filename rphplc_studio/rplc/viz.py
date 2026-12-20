@@ -744,14 +744,9 @@ def fig_peak_width_budget(sim: engine.Simulation) -> go.Figure:
 # 5. Gradient band compression
 # --------------------------------------------------------------------------- #
 def _h_tilde(method: engine.Method, a: engine.Analyte, phi: float, k: float) -> float:
-    """H/L (dimensionless) at composition phi and retention k.  Same formula as
-    ``engine._plate_height_tilde`` (verified in tests) but built from the public physics API."""
-    col = method.column
-    dp_cm = col.dp_um * 1e-4
-    d = float(ph.diffusion_cm2_s(a.mw, a.kind, phi, method.temp_C, method.organic))
-    nu = method.u0_cm_s * dp_cm / d
-    h = float(ph.reduced_plate_height(nu, k, a.kind))
-    return h * (col.dp_um * 1e-3) / col.length_mm
+    """H/L (dimensionless) at composition phi and retention k (delegates to ``engine._plate_height_tilde``)."""
+    # single source of truth: the engine's own plate-height model (incl. pore-diffusion hindrance)
+    return float(engine._plate_height_tilde(method, a, phi, k))
 
 
 def compression_table(sim: engine.Simulation) -> List[dict]:
@@ -831,7 +826,8 @@ def fig_van_deemter(method: engine.Method, analytes: Sequence[engine.Analyte], *
         u = method.u0_cm_s * flows / F0
         d = float(ph.diffusion_cm2_s(a.mw, a.kind, phi, method.temp_C, method.organic))
         nu = u * (col.dp_um * 1e-4) / d
-        return np.asarray(ph.reduced_plate_height(nu, k, a.kind)) * col.dp_um, nu
+        kd = float(ph.pore_diffusion_hindrance(a.mw, col.pore_A))        # restricted pore diffusion (as in the engine)
+        return np.asarray(ph.reduced_plate_height(nu, k, a.kind, kd)) * col.dp_um, nu
 
     wide = np.geomspace(F0 * 1e-3, F0 * 30.0, 800)
     kinds = [kd for kd in ("small", "peptide", "protein") if any(a.kind == kd for a in analytes)]
